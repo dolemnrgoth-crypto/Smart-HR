@@ -31,7 +31,7 @@
     * { box-sizing: border-box; font-family: 'Sarabun', 'Inter', sans-serif; margin: 0; padding: 0; }
     body { background-color: var(--bg-body); background-image: linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px); background-size: 25px 25px; color: var(--text-main); -webkit-font-smoothing: antialiased; }
     
-    /* แก้ไขปัญหา Z-Index ให้ SweetAlert อยู่หน้าสุดเสมอ */
+    /* Z-Index ให้ SweetAlert อยู่หน้าสุดเสมอ */
     .swal2-container { z-index: 99999 !important; }
 
     #appDashboard, #appAdminDashboard { display: none; }
@@ -204,6 +204,40 @@
       .admin-sidebar.show { transform: translateX(0); }
       .admin-main { margin-left: 0; padding: 20px; width: 100%; }
       .admin-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+    }
+
+    /* =========================================================
+       Responsive เฉพาะหน้า Login (แสดงผลได้ดีในมือถือ)
+       ========================================================= */
+    @media (max-width: 480px) {
+      #appLogin {
+        padding: 15px;
+      }
+      #appLogin .login-card {
+        padding: 30px 20px;
+        width: 100%;
+        max-width: 100%;
+        border-radius: var(--radius-xl);
+      }
+      #appLogin .login-header h2 {
+        font-size: 1.4rem;
+      }
+      #appLogin .login-header .icon-bg {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 10px;
+      }
+      #appLogin .input-box {
+        padding: 12px 15px;
+        font-size: 0.95rem;
+      }
+      #appLogin .btn-main {
+        padding: 14px;
+        font-size: 1rem;
+      }
+      #appLogin .login-footer {
+        margin-top: 20px;
+      }
     }
   </style>
 </head>
@@ -705,8 +739,12 @@
       } catch (err) { document.getElementById('registerModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error'); }
     }
     async function sendData(data) {
-      const res = await callAPI("saveUser", data); document.getElementById('registerModalLoader').style.display = 'none';
-      if(res.ok) { Swal.fire('สำเร็จ', res.message, 'success'); closeRegisterModal(); } else Swal.fire('ผิดพลาด', res.message, 'error');
+      try {
+        const res = await callAPI("saveUser", data); document.getElementById('registerModalLoader').style.display = 'none';
+        if(res.ok) { Swal.fire('สำเร็จ', res.message, 'success'); closeRegisterModal(); } else Swal.fire('ผิดพลาด', res.message, 'error');
+      } catch (err) {
+        document.getElementById('registerModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error');
+      }
     }
 
     async function openEditProfileModal() {
@@ -735,9 +773,13 @@
       } catch (err) { document.getElementById('editModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error'); }
     }
     async function sendEditData(data) {
-      const res = await callAPI("updateUserProfile", data); document.getElementById('editModalLoader').style.display = 'none';
-      if(res.ok) { Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, timer: 1500 }); closeEditProfileModal(); currentUser.name = res.user.name; currentUser.position = res.user.position; currentUser.dept = res.user.dept; if(res.user.img) currentUser.img = res.user.img; setupDashboard(); }
-      else Swal.fire('ผิดพลาด', res.message, 'error');
+      try {
+        const res = await callAPI("updateUserProfile", data); document.getElementById('editModalLoader').style.display = 'none';
+        if(res.ok) { Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, timer: 1500 }); closeEditProfileModal(); currentUser.name = res.user.name; currentUser.position = res.user.position; currentUser.dept = res.user.dept; if(res.user.img) currentUser.img = res.user.img; setupDashboard(); }
+        else Swal.fire('ผิดพลาด', res.message, 'error');
+      } catch(err) {
+        document.getElementById('editModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error');
+      }
     }
 
     // ================== ADMIN AREA ==================
