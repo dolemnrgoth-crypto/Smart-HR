@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Smart Attendance</title>
+  <title>Smart Attendance with Firebase</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -11,6 +11,36 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Firebase SDKs (v11 module imports) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, doc, setDoc, getDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCEmfNMIY2QBKd11ti9b189h_20oYeb5s8",
+      authDomain: "smart-hr-attendance-ccf36.firebaseapp.com",
+      projectId: "smart-hr-attendance-ccf36",
+      storageBucket: "smart-hr-attendance-ccf36.firebasestorage.app",
+      messagingSenderId: "843883638080",
+      appId: "1:843883638080:web:60b7cc0ebf9f7e9c499ea5",
+      measurementId: "G-1R0CJ7THYQ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    window.firebaseDb = db;
+    window.firebaseAuth = auth;
+
+    signInAnonymously(auth).then(() => {
+      console.log("Firebase Authenticated Anonymously");
+    }).catch((error) => {
+      console.error("Firebase Auth Error:", error);
+    });
+  </script>
   
   <style>
     :root {
@@ -24,15 +54,12 @@
       --shadow-soft: 0 10px 40px -10px rgba(0,0,0,0.05); 
       --shadow-md: 0 10px 30px rgba(244, 63, 94, 0.12);
       --shadow-lg: 0 20px 60px rgba(15, 23, 42, 0.18);
-      --sidebar-bg: #ffffff; --sidebar-text: #64748b;
-      --sidebar-active-bg: #f1f5f9; --sidebar-active-color: #2563eb;
     }
     
     * { box-sizing: border-box; font-family: 'Sarabun', 'Inter', sans-serif; margin: 0; padding: 0; }
     body { background-color: var(--bg-body); background-image: linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px); background-size: 25px 25px; color: var(--text-main); -webkit-font-smoothing: antialiased; }
     
     .swal2-container { z-index: 99999 !important; }
-
     #appDashboard, #appAdminDashboard { display: none; }
     
     /* Login Screen */
@@ -925,7 +952,7 @@
     }
 
     function handleLeave() {
-      Swal.fire({ title: 'ส่งคำขอลาหยุด', input: 'select', inputOptions: { 'ลาป่วย': 'ลาป่วย', 'ลากิจ': 'ลากิจ', 'ลาพักร้อน': 'ลาพักร้อน', 'อื่นๆ': 'อื่นๆ' }, inputPlaceholder: 'เลือกประเภทการลา', showCancelButton: true, confirmButtonText: 'ถัดไป'
+      Swal.fire({ title: 'ส่งคำขอลาหยุด', input: 'select', inputOptions: { 'ลาป่วย': 'ลาป่วย', 'ลากิจ': 'ลากิจ', 'ลาพักร้อน': 'พักร้อน', 'อื่นๆ': 'อื่นๆ' }, inputPlaceholder: 'เลือกประเภทการลา', showCancelButton: true, confirmButtonText: 'ถัดไป'
       }).then((res1) => {
         if (res1.isConfirmed) {
           Swal.fire({ title: 'ระบุเหตุผลการลา', input: 'textarea', showCancelButton: true, confirmButtonText: 'ส่งคำขออนุมัติ'
@@ -1239,7 +1266,6 @@
       } catch (err) { Swal.fire('ผิดพลาด', err.message, 'error'); }
     }
 
-    // -- จัดการคำขอ OT --
     async function loadOtRequests(isBackground = false) {
       if (!isBackground) document.getElementById('adminOtRequestsBody').innerHTML = '<tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr>';
       try {
@@ -1586,3 +1612,4 @@
   </script>
 </body>
 </html>
+```eof
