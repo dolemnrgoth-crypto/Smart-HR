@@ -79,7 +79,16 @@
     .time-sec { font-size: 2rem; opacity: 0.9; font-weight: 600; }
     .profile-section { padding: 0 20px 24px; text-align: center; position: relative; }
     .date-text { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 25px; }
-    .timezone-text { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; margin-bottom: 50px; }
+    .timezone-text { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; margin-bottom: 30px; }
+    
+    /* Quota Card Component */
+    .quota-card { background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 15px; margin-bottom: 20px; text-align: left; }
+    .quota-title { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .quota-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .quota-item { background: white; padding: 6px; border-radius: 8px; border: 1px solid var(--border); }
+    .quota-item .q-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+    .quota-item .q-val { font-size: 0.95rem; font-weight: 800; color: var(--primary); font-family: 'Inter', sans-serif; }
+
     .profile-pic-large { width: 85px; height: 85px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 6px 15px rgba(0,0,0,0.1); margin: -42px auto 12px; display: block; background: #f8fafc; position: relative; z-index: 10;}
     .profile-name { font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; display:flex; align-items:center; justify-content:center; gap:8px;}
     .profile-dept { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 6px 14px; border-radius: 50px; border: 1px solid var(--border);}
@@ -270,7 +279,7 @@
         height: 35px;
       }
 
-      #adminViewDashboard, #adminViewMap, #adminViewUsers, #adminViewLogs, #adminViewLeaveRequests, #adminViewSummary { display: none !important; }
+      #adminViewDashboard, #adminViewMap, #adminViewUsers, #adminViewLogs, #adminViewLeaveRequests, #adminViewSummary, #adminViewRoleManager { display: none !important; }
       #adminViewDetailedHistory { display: block !important; }
     }
   </style>
@@ -318,6 +327,16 @@
             <div class="profile-section">
               <div class="date-text" id="thaiDateText">วัน... 00 เดือน... 0000</div>
               <div class="timezone-text"><i data-lucide="globe-2" size="12"></i> เวลาประเทศไทย (GMT+7)</div>
+              
+              <div class="quota-card">
+                <div class="quota-title"><span><i data-lucide="pie-chart" size="14"></i> สิทธิวันลาคงเหลือ (ปีนี้)</span></div>
+                <div class="quota-grid">
+                  <div class="quota-item"><div class="q-label">ลาป่วย</div><div class="q-val" id="quotaSick">--</div></div>
+                  <div class="quota-item"><div class="q-label">ลากิจ</div><div class="q-val" id="quotaBiz">--</div></div>
+                  <div class="quota-item"><div class="q-label">พักร้อน</div><div class="q-val" id="quotaVac">--</div></div>
+                </div>
+              </div>
+
               <img id="profileImg" src="" class="profile-pic-large">
               <h3 class="profile-name">
                 <span id="profileName">ชื่อ-นามสกุล</span>
@@ -372,15 +391,15 @@
     <div class="admin-layout">
       <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleAdminSidebar()"></div>
       <aside class="admin-sidebar">
-        <div class="logo"><div class="icon-bg"><i data-lucide="shield"></i></div> AdminPanel</div>
+        <div class="logo"><div class="icon-bg"><i data-lucide="shield"></i></div> <span id="adminPanelTitle">AdminPanel</span></div>
         <ul class="admin-menu">
           <li><a id="menu-dashboard" class="active" onclick="switchAdminMenu('dashboard')"><i data-lucide="layout-dashboard"></i> <span>ภาพรวมรายวัน</span></a></li>
-          <li><a id="menu-leave" onclick="switchAdminMenu('leave')"><i data-lucide="calendar-check"></i> <span>อนุมัติการลา <span id="leaveBadgeCount" style="background:var(--danger); color:white; border-radius:10px; padding:2px 6px; font-size:0.75rem; display:none;">0</span></span></a></li>
+          <li id="nav-leave"><a id="menu-leave" onclick="switchAdminMenu('leave')"><i data-lucide="calendar-check"></i> <span>อนุมัติการลา <span id="leaveBadgeCount" style="background:var(--danger); color:white; border-radius:10px; padding:2px 6px; font-size:0.75rem; display:none;">0</span></span></a></li>
           <li><a id="menu-summary" onclick="switchAdminMenu('summary')"><i data-lucide="users"></i> <span>สรุปรายบุคคล</span></a></li>
           <li><a id="menu-detailed-history" onclick="switchAdminMenu('detailed-history')"><i data-lucide="file-text"></i> <span>ประวัติรายบุคคลละเอียด</span></a></li>
           <li><a id="menu-map" onclick="switchAdminMenu('map')"><i data-lucide="map-pin"></i> <span>แผนที่จุดลงเวลา</span></a></li>
-          <li><a id="menu-users" onclick="switchAdminMenu('users')"><i data-lucide="user-cog"></i> <span>จัดการสมาชิก</span></a></li>
-          <li><a onclick="openAdminConfigModal()"><i data-lucide="settings"></i> <span>ตั้งค่าระบบ</span></a></li>
+          <li id="nav-users"><a id="menu-users" onclick="switchAdminMenu('users')"><i data-lucide="user-cog"></i> <span>จัดการสมาชิก & โควตาลา</span></a></li>
+          <li id="nav-config"><a onclick="openAdminConfigModal()"><i data-lucide="settings"></i> <span>ตั้งค่าระบบ</span></a></li>
           <li><a id="menu-logs" onclick="switchAdminMenu('logs')"><i data-lucide="file-clock"></i> <span>ประวัติระบบ (Logs)</span></a></li>
         </ul>
         <div style="margin-top:auto; padding:20px; border-top:1px solid #e2e8f0;">
@@ -417,7 +436,7 @@
           </div>
         </div>
 
-        <!-- หน้าอนุมัติการลา (Leave Requests Approval) -->
+        <!-- หน้าอนุมัติการลา -->
         <div id="adminViewLeaveRequests" style="display:none;">
           <div class="admin-header">
             <div style="display:flex; align-items:center; gap:15px;">
@@ -577,19 +596,20 @@
           </div>
         </div>
 
+        <!-- หน้าจัดการสมาชิก โควตา และสิทธิ์ -->
         <div id="adminViewUsers" style="display:none;">
           <div class="admin-header">
             <div style="display:flex; align-items:center; gap:15px;">
               <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
-              <div><h1>จัดการสมาชิก</h1><p>รายชื่อผู้ใช้งานในระบบ</p></div>
+              <div><h1>จัดการสมาชิก, โควตาการลา & สิทธิ์</h1><p>กำหนดโควตาลาและสิทธิ์การใช้งาน (Role)</p></div>
             </div>
             <button onclick="loadAdminUsers()" class="btn-main" style="padding: 10px 15px; width: auto;"><i data-lucide="refresh-cw" size="16"></i> โหลดข้อมูลใหม่</button>
           </div>
           <div class="admin-table-container">
             <div style="overflow-x: auto;">
               <table class="admin-table">
-                <thead><tr><th>ลำดับ</th><th>รหัสผู้ใช้งาน</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>แผนก</th><th>จัดการ</th></tr></thead>
-                <tbody id="adminUsersBody"><tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr></tbody>
+                <thead><tr><th>ลำดับ</th><th>รหัสผู้ใช้งาน</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>สิทธิ์</th><th>โควตาลา (ป่วย/กิจ/พักร้อน)</th><th>จัดการ</th></tr></thead>
+                <tbody id="adminUsersBody"><tr><td colspan="7">กำลังโหลดข้อมูล...</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -725,7 +745,7 @@
     
     let currentAdminSummaryData = []; 
     let currentDetailedHistoryData = [];
-    let currentUserLastStatus = { in: "--:--", out: "--:--" }; // เก็บสถานะการลงเวลาของวันปัจจุบัน
+    let currentUserLastStatus = { in: "--:--", out: "--:--" };
 
     window.onload = async function() {
       updateClock(); setInterval(updateClock, 1000);
@@ -783,6 +803,13 @@
       document.getElementById('profileImg').src = currentUser.img || defaultAvatar;
       document.getElementById('profileName').innerText = safeName;
       document.getElementById('profileDept').innerText = (currentUser.position || '-') + ' • ' + (currentUser.dept || '-');
+      
+      if (currentUser.quota) {
+        document.getElementById('quotaSick').innerText = currentUser.quota.sick;
+        document.getElementById('quotaBiz').innerText = currentUser.quota.business;
+        document.getElementById('quotaVac').innerText = currentUser.quota.vacation;
+      }
+
       getLocation(); loadUserStatus();
     }
 
@@ -818,8 +845,14 @@
       if(!currentUser) return;
       try {
         const res = await callAPI("getUserStatus", { id: currentUser.id, time: new Date().getTime() });
-        currentUserLastStatus = res.summary; // บันทึกสถานะปัจจุบันไว้ตรวจสอบซ้ำซ้อน
-        
+        currentUserLastStatus = res.summary;
+        if (res.quota) {
+          currentUser.quota = res.quota;
+          document.getElementById('quotaSick').innerText = res.quota.sick;
+          document.getElementById('quotaBiz').innerText = res.quota.business;
+          document.getElementById('quotaVac').innerText = res.quota.vacation;
+        }
+
         const badgeIn = document.getElementById('statusBadgeIn'); const badgeOut = document.getElementById('statusBadgeOut'); const badgeLeave = document.getElementById('statusBadgeLeave');
         if (res.summary.in !== "--:--") { badgeIn.innerHTML = '<i data-lucide="check" size="16"></i> <span>' + res.summary.in + '</span>'; badgeIn.className = "status-badge in"; }
         if (res.summary.out !== "--:--") { badgeOut.innerHTML = '<i data-lucide="check" size="16"></i> <span>' + res.summary.out + '</span>'; badgeOut.className = "status-badge out"; }
@@ -838,22 +871,11 @@
     function startRealTimeUpdate() { if(refreshInterval) clearInterval(refreshInterval); refreshInterval = setInterval(loadUserStatus, 20000); }
 
     async function handleSave(action) {
-      // --- ตรวจสอบการบันทึกซ้ำซ้อน (Duplicate Check) ---
       if (action === 'IN' && currentUserLastStatus.in !== "--:--") {
-        return Swal.fire({
-          icon: 'warning',
-          title: 'ไม่สามารถลงเวลาซ้ำได้',
-          html: `คุณได้บันทึก **ลงเวลามา (IN)** ของวันนี้ไปแล้วเมื่อเวลา <b>${currentUserLastStatus.in} น.</b>`,
-          confirmButtonText: 'ตกลง'
-        });
+        return Swal.fire({ icon: 'warning', title: 'ไม่สามารถลงเวลาซ้ำได้', html: `คุณได้บันทึก **ลงเวลามา (IN)** ของวันนี้ไปแล้วเมื่อเวลา <b>${currentUserLastStatus.in} น.</b>`, confirmButtonText: 'ตกลง' });
       }
       if (action === 'OUT' && currentUserLastStatus.out !== "--:--") {
-        return Swal.fire({
-          icon: 'warning',
-          title: 'ไม่สามารถลงเวลาซ้ำได้',
-          html: `คุณได้บันทึก **ลงเวลากลับ (OUT)** ของวันนี้ไปแล้วเมื่อเวลา <b>${currentUserLastStatus.out} น.</b>`,
-          confirmButtonText: 'ตกลง'
-        });
+        return Swal.fire({ icon: 'warning', title: 'ไม่สามารถลงเวลาซ้ำได้', html: `คุณได้บันทึก **ลงเวลากลับ (OUT)** ของวันนี้ไปแล้วเมื่อเวลา <b>${currentUserLastStatus.out} น.</b>`, confirmButtonText: 'ตกลง' });
       }
 
       if(!userCoords) return Swal.fire('ผิดพลาด', 'กรุณาเปิด GPS และรอสัญญาณ', 'warning');
@@ -955,7 +977,7 @@
       }
     }
 
-    // ================== ADMIN AREA ==================
+    // ================== ADMIN AREA & RBAC ==================
     function toggleAdminSidebar() { document.querySelector('.admin-sidebar').classList.toggle('show'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
     function logoutAdmin() { 
       if(adminAutoRefreshInterval) clearInterval(adminAutoRefreshInterval);
@@ -964,7 +986,7 @@
     }
     
     function promptAdminLogin() {
-      Swal.fire({ title: 'ผู้ดูแลระบบ', text: 'กรุณาใส่รหัสผ่าน Admin', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ'
+      Swal.fire({ title: 'ผู้ดูแลระบบ', text: 'กรุณาใส่รหัสผ่าน Admin หรือบัญชี HR/Supervisor', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ'
       }).then(async (result) => {
         if (result.isConfirmed) {
           Swal.fire({ title: 'กำลังตรวจสอบ...', didOpen: () => Swal.showLoading() });
@@ -972,6 +994,8 @@
             const res = await callAPI("verifyAdmin", { password: result.value });
             if(res.ok) { 
               Swal.close(); 
+              currentUser = { role: res.role, name: res.name || "ผู้ดูแลระบบ" };
+              applyRolePermissions(res.role);
               document.getElementById('appLogin').style.display = 'none'; 
               document.getElementById('appAdminDashboard').style.display = 'block'; 
               switchAdminMenu('dashboard'); 
@@ -983,6 +1007,22 @@
       });
     }
 
+    function applyRolePermissions(role) {
+      let navLeave = document.getElementById('nav-leave');
+      let navConfig = document.getElementById('nav-config');
+      let adminTitle = document.getElementById('adminPanelTitle');
+
+      if (role === 'SUPER_ADMIN') {
+        adminTitle.innerText = 'Super Admin';
+        if(navLeave) navLeave.style.display = 'block';
+        if(navConfig) navConfig.style.display = 'block';
+      } else if (role === 'APPROVER' || role === 'HR') {
+        adminTitle.innerText = role === 'HR' ? 'HR Manager' : 'Supervisor';
+        if(navLeave) navLeave.style.display = 'block';
+        if(navConfig) navConfig.style.display = 'none';
+      }
+    }
+
     function startAdminAutoRefresh() {
       if (adminAutoRefreshInterval) clearInterval(adminAutoRefreshInterval);
       adminAutoRefreshInterval = setInterval(() => {
@@ -990,13 +1030,9 @@
         let activeLeave = document.getElementById('adminViewLeaveRequests').style.display;
         let activeMap = document.getElementById('adminViewMap').style.display;
 
-        if (activeDashboard === 'block') {
-          loadAdminData(true);
-        } else if (activeLeave === 'block') {
-          loadLeaveRequests(true);
-        } else if (activeMap === 'block') {
-          loadAdminData(true);
-        }
+        if (activeDashboard === 'block') loadAdminData(true);
+        else if (activeLeave === 'block') loadLeaveRequests(true);
+        else if (activeMap === 'block') loadAdminData(true);
       }, 15000);
     }
 
@@ -1285,17 +1321,84 @@
     }
 
     async function loadAdminUsers() {
-      document.getElementById('adminUsersBody').innerHTML = '<tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr>';
+      document.getElementById('adminUsersBody').innerHTML = '<tr><td colspan="7">กำลังโหลดข้อมูล...</td></tr>';
       try {
         const users = await callAPI("getAdminUsersList"); let html = '';
-        if (users.length === 0) html = '<tr><td colspan="6">ไม่พบข้อมูลสมาชิก</td></tr>';
+        if (users.length === 0) html = '<tr><td colspan="7">ไม่พบข้อมูลสมาชิก</td></tr>';
         else {
           users.forEach((u, idx) => {
-            html += `<tr><td>${idx + 1}</td><td>${u.uid}</td><td>${u.name}</td><td>${u.pos}</td><td>${u.dept}</td><td><button onclick="confirmDeleteUser('${u.uid}')" style="background:#ef4444; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ลบ</button></td></tr>`;
+            let roleBadge = u.role === 'SUPER_ADMIN' ? '<span style="color:#e11d48; font-weight:bold;">Super Admin</span>' : (u.role === 'HR' ? '<span style="color:#2563eb; font-weight:bold;">HR</span>' : (u.role === 'APPROVER' ? '<span style="color:#d97706; font-weight:bold;">Supervisor</span>' : '<span style="color:#64748b;">User</span>'));
+            let quotaText = `ป่วย: ${u.quota.sick}, กิจ: ${u.quota.business}, พักร้อน: ${u.quota.vacation}`;
+            
+            let actionBtns = `
+              <button onclick="promptChangeRole('${u.uid}', '${u.role}')" style="background:#8b5cf6; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">สิทธิ์</button>
+              <button onclick="promptEditQuota('${u.uid}', '${u.name}', ${u.quota.sick}, ${u.quota.business}, ${u.quota.vacation})" style="background:#3b82f6; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">โควตาลา</button>
+            `;
+            if (currentUser && currentUser.role === 'SUPER_ADMIN') {
+              actionBtns += `<button onclick="confirmDeleteUser('${u.uid}')" style="background:#ef4444; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ลบ</button>`;
+            }
+
+            html += `<tr><td>${idx + 1}</td><td>${u.uid}</td><td>${u.name}</td><td>${u.pos}</td><td>${roleBadge}</td><td>${quotaText}</td><td>${actionBtns}</td></tr>`;
           });
         }
         document.getElementById('adminUsersBody').innerHTML = html;
       } catch (err) { console.error(err); }
+    }
+
+    // ฟังก์ชันแก้ไขโควตาการลา
+    async function promptEditQuota(uid, name, sick, business, vacation) {
+      const { value: formValues } = await Swal.fire({
+        title: `แก้ไขโควตาลา: ${name}`,
+        html:
+          `<div style="text-align:left; display:flex; flex-direction:column; gap:10px;">` +
+          `<label>วันลาป่วย (วัน):</label><input id="swal-sick" class="swal2-input" type="number" value="${sick}" style="margin:0; width:100%;">` +
+          `<label>วันลากิจ (วัน):</label><input id="swal-business" class="swal2-input" type="number" value="${business}" style="margin:0; width:100%;">` +
+          `<label>วันลาพักร้อน (วัน):</label><input id="swal-vacation" class="swal2-input" type="number" value="${vacation}" style="margin:0; width:100%;">` +
+          `</div>`,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'บันทึก',
+        preConfirm: () => {
+          return {
+            sick: document.getElementById('swal-sick').value,
+            business: document.getElementById('swal-business').value,
+            vacation: document.getElementById('swal-vacation').value
+          }
+        }
+      });
+
+      if (formValues) {
+        Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+        try {
+          const res = await callAPI("updateUserQuota", { uid: uid, quota: formValues });
+          Swal.fire('สำเร็จ', res.message, 'success');
+          loadAdminUsers();
+        } catch(e) {
+          Swal.fire('ผิดพลาด', e.message, 'error');
+        }
+      }
+    }
+
+    function promptChangeRole(uid, currentRole) {
+      Swal.fire({
+        title: 'กำหนดสิทธิ์ผู้ใช้งาน (Role)',
+        input: 'select',
+        inputOptions: { 'USER': 'User (ผู้ใช้งานทั่วไป)', 'APPROVER': 'Supervisor (หัวหน้างาน/อนุมัติ)', 'HR': 'HR (ฝ่ายบุคคล)', 'SUPER_ADMIN': 'Super Admin (ผู้ดูแลระบบสูงสุด)' },
+        inputValue: currentRole || 'USER',
+        showCancelButton: true,
+        confirmButtonText: 'บันทึก'
+      }).then(async (result) => {
+        if (result.isConfirmed) {
+          Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+          try {
+            const r = await callAPI("updateUserRole", { uid: uid, role: result.value });
+            Swal.fire('สำเร็จ', r.message, 'success');
+            loadAdminUsers();
+          } catch (e) {
+            Swal.fire('ผิดพลาด', e.message, 'error');
+          }
+        }
+      });
     }
 
     function confirmDeleteUser(uid) {
