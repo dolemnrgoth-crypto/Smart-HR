@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Smart Attendance | Modern UI</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <style>
+    :root {
+      --primary: #f43f5e; --primary-dark: #e11d48; --primary-light: #fff1f2;
+      --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #8b5cf6 100%);
+      --accent: #8b5cf6; --bg-body: #ffffff; --card-bg: #ffffff;
+      --text-main: #1e293b; --text-sub: #64748b; --text-muted: #94a3b8;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+      --border: #e2e8f0; --white: #ffffff;
+      --radius-2xl: 24px; --radius-xl: 16px; --radius-lg: 12px; --radius-md: 14px;
+      --shadow-soft: 0 10px 40px -10px rgba(0,0,0,0.05); 
+      --shadow-md: 0 10px 30px rgba(244, 63, 94, 0.12);
+      --shadow-lg: 0 20px 60px rgba(15, 23, 42, 0.18);
+      --sidebar-bg: #ffffff; --sidebar-text: #64748b;
+      --sidebar-active-bg: #f1f5f9; --sidebar-active-color: #2563eb;
+    }
+    
+    * { box-sizing: border-box; font-family: 'Sarabun', 'Inter', sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--bg-body); background-image: linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px); background-size: 25px 25px; color: var(--text-main); -webkit-font-smoothing: antialiased; }
+    
+    /* แก้ไขปัญหา Z-Index ให้ SweetAlert อยู่หน้าสุดเสมอ */
+    .swal2-container { z-index: 99999 !important; }
+
+    #appDashboard, #appAdminDashboard { display: none; }
+    
+    /* Login Screen */
+    #appLogin { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: transparent; }
+    .login-card { background: var(--card-bg); border-radius: var(--radius-2xl); width: 100%; max-width: 420px; padding: 40px 30px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); backdrop-filter: blur(10px); }
+    .login-header { text-align: center; margin-bottom: 30px; }
+    .login-header .icon-bg { width: 70px; height: 70px; background: var(--primary-light); color: var(--primary); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; }
+    .login-header h2 { font-size: 1.6rem; font-weight: 800; color: var(--text-main); }
+    .login-header p { color: var(--text-sub); font-size: 0.95rem; }
+    .input-group { margin-bottom: 20px; text-align: left; }
+    .input-group label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; }
+    .input-box { width: 100%; padding: 14px 16px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: #f8fafc; font-size: 1rem; transition: 0.2s; outline: none; }
+    .input-box:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15); background: white; }
+    .btn-main { background: var(--primary-gradient); color: white; border: none; width: 100%; padding: 16px; border-radius: var(--radius-lg); font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 15px rgba(244, 63, 94, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 8px;}
+    .btn-main:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(244, 63, 94, 0.35); }
+    .login-footer { margin-top: 25px; text-align: center; font-size: 0.9rem; color: var(--text-sub); display: flex; flex-direction: column; gap: 10px;}
+    .login-footer a { color: var(--primary); font-weight: 700; text-decoration: none; cursor: pointer; }
+    .admin-link { color: var(--accent) !important; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+    /* Header */
+    .app-header { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); padding: 15px 0; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 50; border-bottom: 1px solid rgba(226, 232, 240, 0.6); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+    .header-flex { display: flex; justify-content: space-between; align-items: center; }
+    .school-info { display: flex; align-items: center; gap: 12px; }
+    .school-logo { width: 42px; height: 42px; background: var(--primary-gradient); color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(244, 63, 94, 0.2); }
+    .school-text h1 { font-size: 1.15rem; font-weight: 800; margin-bottom: 0; color: var(--text-main); }
+    .school-text p { font-size: 0.8rem; color: var(--text-sub); font-weight: 500; }
+    .user-pill { display: flex; align-items: center; gap: 10px; cursor: pointer; background: white; padding: 6px 16px 6px 6px; border-radius: 50px; border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.03); transition: 0.2s; }
+    .user-pill:hover { box-shadow: 0 6px 15px rgba(0,0,0,0.08); transform: translateY(-1px); border-color: #cbd5e1; }
+    .user-pill span { font-weight: 700; font-size: 0.95rem; color: var(--text-main); }
+    .user-avatar-small { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+
+    /* Dashboard Layout */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 24px; padding-bottom: 40px;}
+    @media (min-width: 900px) { .dashboard-grid { grid-template-columns: 340px 1fr; } }
+
+    .left-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-radius: var(--radius-2xl); overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.06); display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.8); }
+    .clock-section { background: linear-gradient(135deg, #f43f5e 0%, #ec4899 50%, #8b5cf6 100%); color: white; padding: 45px 20px; text-align: center; position: relative; overflow: hidden; }
+    .time-display { font-family: 'Inter', sans-serif; font-size: 4.5rem; font-weight: 800; line-height: 1; display: flex; align-items: baseline; justify-content: center; gap: 4px; text-shadow: 0 4px 12px rgba(0,0,0,0.15); position: relative; z-index: 2; }
+    .time-sec { font-size: 2rem; opacity: 0.9; font-weight: 600; }
+    .profile-section { padding: 0 20px 24px; text-align: center; position: relative; }
+    .date-text { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-top: 25px; }
+    .timezone-text { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; margin-bottom: 50px; }
+    .profile-pic-large { width: 85px; height: 85px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 6px 15px rgba(0,0,0,0.1); margin: -42px auto 12px; display: block; background: #f8fafc; position: relative; z-index: 10;}
+    .profile-name { font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; display:flex; align-items:center; justify-content:center; gap:8px;}
+    .profile-dept { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; padding: 6px 14px; border-radius: 50px; border: 1px solid var(--border);}
+
+    .gps-box { border-radius: var(--radius-lg); padding: 12px 16px; margin-top: 25px; display: flex; justify-content: space-between; align-items: center; border: 1px dashed #cbd5e1; background: rgba(248, 250, 252, 0.8); transition: 0.3s; }
+    .gps-box.ready { background: #d1fae5; border-color: #6ee7b7; border-style: solid; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none; }
+    .gps-info-container { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .gps-text { font-size: 0.85rem; font-weight: 700; color: var(--text-sub); display: flex; align-items: center; gap: 8px; }
+    .gps-box.ready .gps-text { color: var(--success); }
+    .gps-coords { font-size: 0.75rem; color: var(--text-muted); font-family: 'Inter', sans-serif; display: none; text-align: left; line-height: 1.4; background: rgba(255,255,255,0.6); padding: 4px 8px; border-radius: 6px; margin-top: 2px;}
+    .gps-box.ready .gps-coords { display: block; color: #065f46; }
+    #gpsDistance { font-size: 0.75rem; font-weight: 700; color: var(--danger); background: #fee2e2; padding: 2px 6px; border-radius: 4px; display: none; margin-top: 4px;}
+    .gps-box.ready.valid-zone #gpsDistance { color: var(--success); background: #d1fae5; }
+    .map-container { width: 100%; height: 180px; border: 1px solid #6ee7b7; border-top: none; border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); overflow: hidden; display: none; }
+    .map-container iframe { width: 100%; height: 100%; border: none; }
+
+    .right-section { display: flex; flex-direction: column; gap: 24px; }
+    .history-divider { display: flex; align-items: center; text-align: center; color: var(--text-sub); font-size: 0.95rem; font-weight: 700; margin-bottom: 25px; gap: 10px; }
+    .history-divider::before, .history-divider::after { content: ''; flex: 1; border-bottom: 1px dashed #cbd5e1; }
+    #historyContainer { position: relative; max-height: 500px; overflow-y: auto; padding: 10px 10px 10px 35px; display: flex; flex-direction: column; gap: 20px; }
+    #historyContainer::before { content: ''; position: absolute; left: 10px; top: 10px; bottom: 10px; width: 3px; background: var(--primary-gradient); border-radius: 3px; opacity: 0.25; }
+    
+    .history-item { position: relative; background: rgba(255, 255, 255, 0.9); border-radius: var(--radius-xl); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #f1f5f9;}
+    .hist-icon-box { position: absolute; left: -43px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 0 0 5px var(--bg-body); z-index: 2; }
+    .history-item.is-in .hist-icon-box { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .history-item.is-out .hist-icon-box { background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); }
+    .history-item.is-leave .hist-icon-box { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+    .hist-left { display: flex; align-items: center; gap: 15px; }
+    .hist-title { font-weight: 800; font-size: 1.05rem; margin-bottom: 2px;}
+    .hist-sub { font-size: 0.85rem; color: var(--text-sub); display: flex; align-items: center; gap: 6px; font-weight: 500;}
+    .hist-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .hist-time { font-family: 'Inter', sans-serif; font-size: 1.0rem; font-weight: 800; }
+    .hist-status { font-size: 0.75rem; font-weight: 700; padding: 5px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+    .hist-status.in { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+    .hist-status.out { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .hist-status.leave { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+
+    .action-panel { background: rgba(255, 255, 255, 0.9); border-radius: var(--radius-2xl); padding: 35px; box-shadow: 0 15px 35px rgba(0,0,0,0.06); border: 1px solid rgba(255,255,255,0.8); }
+    .panel-title { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 12px; margin-bottom: 25px; color: var(--text-main); }
+    .panel-title .icon-bg { background: var(--primary-gradient); padding: 8px; border-radius: 10px; color: white; display: flex; }
+    .action-btn { border-radius: 20px; padding: 22px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; border: none; cursor: pointer; transition: 0.3s; position: relative; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+    .action-btn:hover { transform: translateY(-4px); box-shadow: 0 15px 30px rgba(0,0,0,0.12); filter: brightness(1.05); }
+    .action-left { display: flex; align-items: center; gap: 18px; position: relative; z-index: 2; }
+    .action-icon { width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; background: rgba(255,255,255,0.2); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .action-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 3px; color: white;}
+    .action-subtitle { font-size: 0.9rem; display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.9); font-weight: 500;}
+    .status-badge { padding: 10px 20px; border-radius: 12px; font-weight: 800; font-size: 1.15rem; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 8px; background: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .status-badge.empty { color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; box-shadow: none; }
+    .action-btn.in { background: linear-gradient(135deg, #10b981 0%, #047857 100%); }
+    .action-btn.out { background: linear-gradient(135deg, #f59e0b 0%, #c2410c 100%); }
+    .action-btn.leave { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+
+    /* Admin Sidebar & Layout */
+    .admin-layout { display: flex; min-height: 100vh; background: transparent; position: relative; }
+    .admin-sidebar { width: 260px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-right: 1px solid rgba(226, 232, 240, 0.8); display: flex; flex-direction: column; padding: 20px 0; position: fixed; height: 100vh; z-index: 100; box-shadow: 4px 0 24px rgba(0,0,0,0.02); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .admin-sidebar .logo { padding: 0 20px 20px; font-weight: 800; font-size: 1.25rem; color: var(--text-main); display: flex; align-items: center; gap: 12px; border-bottom: 1px dashed var(--border); margin-bottom: 20px;}
+    .admin-menu { list-style: none; padding: 0 15px; flex: 1; display: flex; flex-direction: column; gap: 5px;}
+    .admin-menu li a { display: flex; align-items: center; gap: 12px; padding: 14px 18px; color: var(--text-sub); text-decoration: none; border-radius: var(--radius-lg); font-weight: 700; transition: 0.2s; cursor: pointer; font-size: 0.95rem; }
+    .admin-menu li a:hover { background: #f8fafc; color: var(--primary); }
+    .admin-menu li a.active { background: var(--primary-light); color: var(--primary); }
+    .admin-main { flex: 1; margin-left: 260px; padding: 30px; display: flex; flex-direction: column; gap: 24px; min-width: 0; transition: margin-left 0.3s ease;}
+    .admin-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; background: transparent; padding: 0; margin-bottom: 10px;}
+    .admin-header-title h1 { font-size: 1.6rem; font-weight: 800; color: var(--text-main); text-shadow: 0 1px 2px rgba(255,255,255,0.8); }
+    .admin-header-title p { color: var(--text-sub); font-size: 0.9rem; font-weight: 600; }
+    
+    .mobile-menu-btn { display: none; background: #fff; border: 1px solid var(--border); padding: 10px; border-radius: var(--radius-md); cursor: pointer; color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .sidebar-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); z-index: 95; display: none; backdrop-filter: blur(2px); transition: opacity 0.3s ease; opacity: 0; }
+    .sidebar-overlay.show { display: block; opacity: 1; }
+
+    /* Admin Cards & Stats */
+    .admin-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+    .stat-card { position: relative; overflow: hidden; padding: 25px 20px; border-radius: var(--radius-xl); box-shadow: 0 10px 20px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 15px; border: none; }
+    .stat-icon { width: 55px; height: 55px; flex-shrink: 0; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; background: rgba(255,255,255,0.2) !important; backdrop-filter: blur(4px); }
+    .stat-info h3 { font-size: 2.2rem; font-weight: 800; margin-bottom: 4px; color: white; }
+    .stat-info p { color: rgba(255,255,255,0.9); font-size: 0.9rem; font-weight: 600; }
+    .stat-card.in { background: linear-gradient(135deg, #10b981 0%, #047857 100%); }
+    .stat-card.late { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%); }
+    .stat-card.out { background: linear-gradient(135deg, #f59e0b 0%, #c2410c 100%); }
+    .stat-card.early { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .chart-card { background: rgba(255, 255, 255, 0.96); padding: 20px; border-radius: var(--radius-xl); box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid rgba(226, 232, 240, 0.8); }
+    .chart-wrapper { width: 100%; height: 230px; position: relative; }
+    
+    .admin-table-container { background: rgba(255, 255, 255, 0.95); padding: 25px; border-radius: var(--radius-xl); box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow-x: auto; border: 1px solid rgba(226, 232, 240, 0.8); }
+    .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;}
+    .admin-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    .admin-table th, .admin-table td { border: 1px solid #cbd5e1; padding: 12px 15px; text-align: center; } 
+    .admin-table th { background: #f8fafc; font-size: 0.95rem; font-weight: 700; }
+    .badge-time { padding: 6px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;}
+    .badge-time.in { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+    .badge-time.out { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+    .badge-time.leave { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-family: 'Sarabun';}
+    .badge-time.none { background: #f1f5f9; color: var(--text-muted); border: 1px dashed #cbd5e1;}
+    .badge-time.late { background: #fef2f2; color: #e11d48; border: 1px solid #fecdd3; }
+    .badge-time.early { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+
+    /* Modals */
+    .modal-overlay{ position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 9999; }
+    .modal-content{ width: 100%; max-width: 760px; max-height: 92vh; overflow: hidden; background: #fff; border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); position: relative; }
+    .modal-header{ display: flex; align-items: center; justify-content: space-between; padding: 22px 24px 18px; border-bottom: 1px solid var(--border); }
+    .modal-body{ padding: 24px; max-height: calc(92vh - 85px); overflow-y: auto; }
+    
+    .config-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; }
+    #configMapViewer { width: 100%; height: 280px; border-radius: var(--radius-lg); border: 2px solid var(--border); z-index: 1;}
+    .reg-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .reg-group{ display: flex; flex-direction: column; gap: 8px; }
+    .reg-group.full{ grid-column: 1 / -1; }
+    .pic-upload-box{ position: relative; min-height: 230px; border: 2px dashed #c7d2fe; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 22px; }
+    .preview-img { width: 120px; height: 120px; border-radius: 50%; margin-top: 12px; object-fit: cover; display: none; }
+    .save-config-btn { background: var(--primary-gradient); color: #fff; border: none; width: 100%; padding: 14px 18px; border-radius: 14px; font-size: 1rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 18px rgba(244,63,94,0.22); transition: .2s ease; }
+
+    /* Loaders */
+    #loader { position: fixed; inset: 0; background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; }
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 45px; height: 45px; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .modal-loader-overlay { position: absolute; inset: 0; z-index: 9999; background: rgba(255,255,255,0.78); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; border-radius: 24px; }
+    .modal-loader-box { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 28px; border-radius: 20px; background: rgba(255,255,255,0.96); box-shadow: 0 12px 30px rgba(99,102,241,0.18); }
+    .modal-spinner { width: 52px; height: 52px; border: 4px solid #e5e7eb; border-top: 4px solid #8b5cf6; border-right: 4px solid #ec4899; border-radius: 50%; animation: spin 0.85s linear infinite; }
+
+    @media (max-width: 900px) {
+      .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
+      .admin-sidebar { transform: translateX(-100%); }
+      .admin-sidebar.show { transform: translateX(0); }
+      .admin-main { margin-left: 0; padding: 20px; width: 100%; }
+      .admin-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader"><div class="spinner"></div><div id="loaderText" style="margin-top:15px; font-weight:700; color:var(--primary);">กำลังประมวลผล...</div></div>
+
+  <!-- ======================== หน้า Login ======================== -->
+  <div id="appLogin">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="icon-bg"><i data-lucide="fingerprint" size="32"></i></div>
+        <h2>เข้าสู่ระบบ</h2>
+        <p>ระบบลงเวลาปฏิบัติงานออนไลน์</p>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <div class="input-group"><label>รหัสผู้ใช้งาน (Username)</label><input type="text" id="loginUser" class="input-box" required></div>
+        <div class="input-group"><label>รหัสผ่าน (Password)</label><input type="password" id="loginPass" class="input-box" required></div>
+        <button type="submit" class="btn-main">ล็อกอินเข้าใช้งาน</button>
+      </form>
+      <div class="login-footer">
+        <div><span>ยังไม่มีบัญชีผู้ใช้?</span> <a onclick="openRegisterModal()">สมัครสมาชิกใหม่</a></div>
+        <div><a class="admin-link" onclick="promptAdminLogin()"><i data-lucide="shield-check" size="14"></i> สำหรับผู้ดูแลระบบ (Admin)</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== หน้าผู้ใช้ (Dashboard) ======================== -->
+  <div id="appDashboard">
+    <header class="app-header">
+      <div class="container header-flex">
+        <div class="school-info">
+          <div class="school-logo"><i data-lucide="school" size="20"></i></div>
+          <div class="school-text"><h1 id="orgDisplay">ระบบลงเวลาปฏิบัติงาน</h1><p>ระบบลงเวลาออนไลน์</p></div>
+        </div>
+        <div class="user-pill" onclick="logout()"><img id="headerImg" src="" class="user-avatar-small"><span id="headerName">ผู้ใช้งาน</span><i data-lucide="log-out" size="14" style="color:var(--warning); margin-left:5px;"></i></div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="dashboard-grid">
+        <aside>
+          <div class="left-card">
+            <div class="clock-section"><div class="time-display"><span id="clockHourMin">00:00</span><span class="time-sec" id="clockSec">00</span></div></div>
+            <div class="profile-section">
+              <div class="date-text" id="thaiDateText">วัน... 00 เดือน... 0000</div>
+              <div class="timezone-text"><i data-lucide="globe-2" size="12"></i> เวลาประเทศไทย (GMT+7)</div>
+              <img id="profileImg" src="" class="profile-pic-large">
+              <h3 class="profile-name">
+                <span id="profileName">ชื่อ-นามสกุล</span>
+                <button onclick="openEditProfileModal()" style="background:none; border:none; color:var(--primary); cursor:pointer;"><i data-lucide="user-cog" size="18"></i></button>
+              </h3>
+              <div class="profile-dept"><i data-lucide="briefcase" size="14"></i> <span id="profileDept">ตำแหน่ง • แผนก</span></div>
+
+              <div class="gps-box" id="gpsBox">
+                <div class="gps-info-container">
+                  <div class="gps-text" id="gpsStatusText"><i data-lucide="map-pin" size="16"></i> กำลังค้นหาพิกัด...</div>
+                  <div class="gps-coords" id="gpsCoords">Lat: - | Lng: -</div>
+                  <div id="gpsDistance"></div>
+                </div>
+                <button type="button" onclick="getLocation()" style="background:none; border:none; color:var(--primary); cursor:pointer;"><i data-lucide="refresh-cw" size="16"></i></button>
+              </div>
+              <div class="map-container" id="mapContainer"><iframe id="mapIframe" src="" loading="lazy"></iframe></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="right-section">
+          <div class="action-panel">
+            <div class="panel-title"><div class="icon-bg"><i data-lucide="clipboard-check" size="22"></i></div> บันทึกเวลาปฏิบัติงาน</div>
+            
+            <div class="action-btn in" onclick="handleSave('IN')">
+              <div class="action-left"><div class="action-icon"><i data-lucide="log-in" size="26"></i></div> <div class="action-titles"> <h4 class="action-title">ลงเวลามา</h4><div class="action-subtitle"><i data-lucide="clock" size="14"></i> บันทึกเวลาเริ่มต้นงาน</div></div></div>
+              <div class="status-badge empty" id="statusBadgeIn"><i data-lucide="check-circle" size="18"></i> <span>--:--</span></div>
+            </div>
+
+            <div class="action-btn out" onclick="handleSave('OUT')">
+              <div class="action-left"><div class="action-icon"><i data-lucide="log-out" size="26"></i></div> <div class="action-titles"> <h4 class="action-title">ลงเวลากลับ</h4><div class="action-subtitle"><i data-lucide="clock" size="14"></i> บันทึกเวลาสิ้นสุดงาน</div></div></div>
+              <div class="status-badge empty" id="statusBadgeOut"><i data-lucide="check-circle" size="18"></i> <span>--:--</span></div>
+            </div>
+
+            <div class="action-btn leave" onclick="handleLeave()">
+              <div class="action-left"><div class="action-icon"><i data-lucide="calendar-off" size="26"></i></div> <div class="action-titles"> <h4 class="action-title">แจ้งลาหยุด</h4><div class="action-subtitle"><i data-lucide="edit-3" size="14"></i> ระบุสาเหตุการลา</div></div></div>
+              <div class="status-badge empty" id="statusBadgeLeave"><i data-lucide="check-circle" size="18"></i> <span>--:--</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="history-divider"><i data-lucide="history" size="16"></i> รายการลงเวลาล่าสุด</div>
+            <div id="historyContainer"><div style="text-align:center; padding: 20px; color:var(--text-muted);">กำลังโหลดข้อมูล...</div></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================== หน้า Admin Dashboard ======================== -->
+  <div id="appAdminDashboard">
+    <div class="admin-layout">
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleAdminSidebar()"></div>
+      <aside class="admin-sidebar">
+        <div class="logo"><div class="icon-bg"><i data-lucide="shield"></i></div> AdminPanel</div>
+        <ul class="admin-menu">
+          <li><a id="menu-dashboard" class="active" onclick="switchAdminMenu('dashboard')"><i data-lucide="layout-dashboard"></i> <span>ภาพรวมรายวัน</span></a></li>
+          <li><a id="menu-summary" onclick="switchAdminMenu('summary')"><i data-lucide="users"></i> <span>สรุปรายบุคคล</span></a></li>
+          <li><a id="menu-map" onclick="switchAdminMenu('map')"><i data-lucide="map-pin"></i> <span>แผนที่จุดลงเวลา</span></a></li>
+          <li><a id="menu-users" onclick="switchAdminMenu('users')"><i data-lucide="user-cog"></i> <span>จัดการสมาชิก</span></a></li>
+          <li><a onclick="openAdminConfigModal()"><i data-lucide="settings"></i> <span>ตั้งค่าระบบ</span></a></li>
+          <li><a id="menu-logs" onclick="switchAdminMenu('logs')"><i data-lucide="file-clock"></i> <span>ประวัติระบบ (Logs)</span></a></li>
+        </ul>
+        <div style="margin-top:auto; padding:20px; border-top:1px solid #e2e8f0;">
+          <a onclick="logoutAdmin()" style="display:flex; align-items:center; gap:10px; color:var(--danger); cursor:pointer; font-weight:700;"><i data-lucide="log-out"></i> ออกจากระบบ</a>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <div id="adminViewDashboard">
+          <div class="admin-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
+              <div><h1>ภาพรวมรายวัน</h1><p id="adminReportTitle">ข้อมูลการลงเวลาของวันนี้</p></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <input type="date" id="adminDateSelect" class="input-box" style="padding:10px; width:150px;">
+              <button onclick="loadAdminData()" class="btn-main" style="padding:10px 15px; width:auto;"><i data-lucide="search" size="16"></i></button>
+            </div>
+          </div>
+          <div class="admin-stat-grid">
+            <div class="stat-card in"><div class="stat-icon"><i data-lucide="users" size="28"></i></div><div class="stat-info"><h3 id="adminTotalIn">0</h3><p>มาแล้ว (คน)</p></div></div>
+            <div class="stat-card late"><div class="stat-icon"><i data-lucide="clock-4" size="28"></i></div><div class="stat-info"><h3 id="adminTotalLate">0</h3><p>เข้าสาย (คน)</p></div></div>
+            <div class="stat-card out"><div class="stat-icon"><i data-lucide="user-check" size="28"></i></div><div class="stat-info"><h3 id="adminTotalOut">0</h3><p>กลับแล้ว (คน)</p></div></div>
+            <div class="stat-card early"><div class="stat-icon"><i data-lucide="clock-8" size="28"></i></div><div class="stat-info"><h3 id="adminTotalEarly">0</h3><p>กลับก่อน (คน)</p></div></div>
+          </div>
+          <div class="admin-table-container" style="margin-top: 24px;">
+            <div class="table-header"><h2><i data-lucide="list-checks" style="color:var(--primary);"></i> รายชื่อผู้ลงเวลาประจำวัน</h2></div>
+            <div style="overflow-x: auto;">
+              <table class="admin-table">
+                <thead><tr><th>ลำดับ</th><th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th>เวลามา (IN)</th><th>เวลากลับ (OUT)</th><th>หมายเหตุ / ลา</th><th>จัดการ</th></tr></thead>
+                <tbody id="adminTableBody"><tr><td colspan="7">กำลังโหลดข้อมูล...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminViewSummary" style="display:none;">
+          <div class="admin-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
+              <div><h1>สรุปรายบุคคล</h1><p id="adminMonthTitle">สรุปยอดรวมประจำเดือน</p></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <input type="month" id="adminMonthSelect" class="input-box" style="padding:10px; width:170px;">
+              <button onclick="loadAdminUserSummary()" class="btn-main" style="padding:10px 15px; width:auto;"><i data-lucide="search" size="16"></i></button>
+            </div>
+          </div>
+          <div class="admin-table-container">
+            <div style="overflow-x: auto;">
+              <table class="admin-table">
+                <thead><tr><th>ลำดับ</th><th>รหัสประจำตัว</th><th>ชื่อ-นามสกุล</th><th style="background:#ecfdf5;">จำนวนวันมา</th><th style="background:#fef2f2;">มาสาย (ครั้ง)</th><th style="background:#fffbeb;">จำนวนวันกลับ</th><th style="background:#fff7ed;">กลับก่อน (ครั้ง)</th><th style="background:#eff6ff;">ลาหยุด (ครั้ง)</th></tr></thead>
+                <tbody id="adminSummaryBody"><tr><td colspan="8">กำลังโหลดข้อมูล...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminViewMap" style="display:none;">
+          <div class="admin-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
+              <div><h1>แผนที่จุดลงเวลา</h1><p id="adminMapReportTitle">พิกัดของบุคลากรประจำวัน</p></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <input type="date" id="adminMapDateSelect" class="input-box" style="padding:10px; width:150px;">
+              <button onclick="loadAdminData()" class="btn-main" style="padding:10px 15px; width:auto;"><i data-lucide="search" size="16"></i></button>
+            </div>
+          </div>
+          <div class="admin-table-container" style="height: 400px; padding: 10px; margin-bottom: 24px;">
+            <div id="adminMapViewer" style="width: 100%; height: 100%; border-radius: var(--radius-lg); z-index: 1;"></div>
+          </div>
+          <div class="admin-table-container">
+            <div style="overflow-x: auto;">
+              <table class="admin-table">
+                <thead><tr><th>โปรไฟล์</th><th>ชื่อ-นามสกุล</th><th>เวลาลงชื่อ (IN)</th><th>พิกัด (Lat, Lng)</th><th>จัดการ</th></tr></thead>
+                <tbody id="adminMapTableBody"><tr><td colspan="5">กำลังโหลดข้อมูล...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminViewUsers" style="display:none;">
+          <div class="admin-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
+              <div><h1>จัดการสมาชิก</h1><p>รายชื่อผู้ใช้งานในระบบ</p></div>
+            </div>
+            <button onclick="loadAdminUsers()" class="btn-main" style="padding: 10px 15px; width: auto;"><i data-lucide="refresh-cw" size="16"></i> โหลดข้อมูลใหม่</button>
+          </div>
+          <div class="admin-table-container">
+            <div style="overflow-x: auto;">
+              <table class="admin-table">
+                <thead><tr><th>ลำดับ</th><th>รหัสผู้ใช้งาน</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>แผนก</th><th>จัดการ</th></tr></thead>
+                <tbody id="adminUsersBody"><tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="adminViewLogs" style="display:none;">
+          <div class="admin-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <button class="mobile-menu-btn" onclick="toggleAdminSidebar()"><i data-lucide="menu"></i></button>
+              <div><h1>ประวัติการใช้งาน (System Logs)</h1><p>บันทึกความเคลื่อนไหวล่าสุด</p></div>
+            </div>
+            <button onclick="loadSystemLogs()" class="btn-main" style="padding: 10px 15px; width: auto;"><i data-lucide="refresh-cw" size="16"></i> โหลดข้อมูลใหม่</button>
+          </div>
+          <div class="admin-table-container">
+            <div style="overflow-x: auto;">
+              <table class="admin-table">
+                <thead><tr><th>วัน-เวลา</th><th>ผู้ใช้งาน</th><th>ประเภท</th><th>รายละเอียด</th></tr></thead>
+                <tbody id="adminLogsBody"><tr><td colspan="4">กำลังโหลดข้อมูล...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== Modals ======================== -->
+  
+  <!-- Config Modal -->
+  <div class="modal-overlay" id="adminConfigModal">
+    <div class="modal-content" style="max-width: 850px;">
+      <div class="modal-header"><h2><i data-lucide="settings"></i> ตั้งค่าระบบ</h2><i data-lucide="x" style="cursor:pointer;" onclick="closeAdminConfigModal()"></i></div>
+      <div class="modal-body">
+        <div class="config-layout">
+          <div>
+            <div class="reg-group"><label>เวลาเข้า (สาย)</label><input type="time" id="inputLateTime" class="input-box" required></div><br>
+            <div class="reg-group"><label>เวลากลับ (ก่อน)</label><input type="time" id="inputEarlyTime" class="input-box" required></div><br>
+            <div class="reg-group"><label>รัศมีพื้นที่ (เมตร)</label><input type="number" id="inputRadius" class="input-box" placeholder="100" onchange="updateConfigRadius()"></div><br>
+            <div style="display:flex; gap:10px;">
+              <div class="reg-group"><label>ละติจูด (Lat)</label><input type="text" id="inputLat" class="input-box" onchange="updateConfigMapMarker()"></div>
+              <div class="reg-group"><label>ลองจิจูด (Lng)</label><input type="text" id="inputLng" class="input-box" onchange="updateConfigMapMarker()"></div>
+            </div><br>
+            <button type="button" onclick="saveSystemConfigFromModal()" class="save-config-btn"><i data-lucide="save"></i> บันทึกการตั้งค่า</button>
+          </div>
+          <div><div id="configMapViewer"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Modal -->
+  <div class="modal-overlay" id="regModal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div id="registerModalLoader" class="modal-loader-overlay" style="display: none;"><div class="modal-loader-box"><div class="modal-spinner"></div><div class="modal-loader-text">กำลังโหลด...</div></div></div>
+      <div class="modal-header"><h2><i data-lucide="user-plus"></i> สมัครสมาชิกใหม่</h2><i data-lucide="x" style="cursor:pointer;" onclick="closeRegisterModal()"></i></div>
+      <div class="modal-body">
+        <form id="regForm" onsubmit="submitRegistration(event)">
+          <div class="reg-grid">
+            <div class="reg-group full">
+              <div class="pic-upload-box" onclick="document.getElementById('imgUpload').click()"><i data-lucide="camera" size="28"></i><div id="uploadText">แตะเพื่อเลือกภาพ</div><img id="previewImg" class="preview-img"></div>
+              <input type="file" id="imgUpload" accept="image/*" style="display:none;" onchange="previewImage(event)">
+            </div>
+            <div class="reg-group"><label>Username</label><input type="text" name="username" class="input-box" required></div>
+            <div class="reg-group"><label>Password</label><input type="password" name="password" class="input-box" required></div>
+            <div class="reg-group full"><label>ชื่อ-นามสกุล</label><input type="text" name="fullname" class="input-box" required></div>
+            <div class="reg-group"><label>ตำแหน่ง</label><input type="text" name="position" class="input-box"></div>
+            <div class="reg-group"><label>กลุ่มสาระ / แผนก</label><input type="text" name="department" class="input-box"></div>
+            <div class="reg-group full"><label>เบอร์โทรศัพท์</label><input type="text" name="phone" class="input-box"></div>
+            <div class="reg-group full"><button type="submit" class="save-config-btn"><i data-lucide="check-circle-2"></i> ยืนยันการสมัคร</button></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div class="modal-overlay" id="editProfileModal">
+    <div class="modal-content" style="max-width: 500px;">
+      <div id="editModalLoader" class="modal-loader-overlay" style="display: none;"><div class="modal-loader-box"><div class="modal-spinner"></div><div class="modal-loader-text">กำลังโหลด...</div></div></div>
+      <div class="modal-header"><h2><i data-lucide="user-cog"></i> แก้ไขข้อมูลส่วนตัว</h2><i data-lucide="x" style="cursor:pointer;" onclick="closeEditProfileModal()"></i></div>
+      <div class="modal-body">
+        <form id="editProfileForm" onsubmit="submitEditProfile(event)">
+          <div class="reg-grid">
+            <div class="reg-group full">
+              <div class="pic-upload-box" onclick="document.getElementById('editImgUpload').click()"><i data-lucide="camera" size="28" id="editUploadIcon"></i><div id="editUploadText">แตะเพื่อเปลี่ยนภาพ</div><img id="editPreviewImg" class="preview-img"></div>
+              <input type="file" id="editImgUpload" accept="image/*" style="display:none;" onchange="previewEditImage(event)">
+            </div>
+            <input type="hidden" name="username" id="editUsername">
+            <div class="reg-group full"><label>รหัสผ่าน</label><input type="text" name="password" id="editPassword" class="input-box" required></div>
+            <div class="reg-group full"><label>ชื่อ-นามสกุล</label><input type="text" name="fullname" id="editFullname" class="input-box" required></div>
+            <div class="reg-group"><label>ตำแหน่ง</label><input type="text" name="position" id="editPosition" class="input-box"></div>
+            <div class="reg-group"><label>กลุ่มสาระ / แผนก</label><input type="text" name="department" id="editDepartment" class="input-box"></div>
+            <div class="reg-group full"><label>เบอร์โทร</label><input type="text" name="phone" id="editPhone" class="input-box"></div>
+            <div class="reg-group full"><button type="submit" class="save-config-btn"><i data-lucide="save"></i> บันทึกข้อมูล</button></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== Scripts ======================== -->
+  <script>
+    // -----------------------------------------------------------
+    // ❗❗ คำเตือน: เปลี่ยน URL ของ Web App ให้ตรงกับของคุณ ❗❗
+    // -----------------------------------------------------------
+    const API_URL = "https://script.google.com/macros/s/AKfycbwsrA1fucBpWyPbwzEFZJ62kwGuvBDd7hUHS0cHtlGXTwQwxJcGs7Lr3rMaiYTB9Q/exec";
+
+    async function callAPI(actionName, payloadData = {}) {
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: actionName, payload: payloadData }),
+          redirect: "follow"
+        });
+        return await response.json();
+      } catch (error) {
+        console.error("API Error:", error);
+        throw error;
+      }
+    }
+
+    lucide.createIcons();
+    let userCoords = null; 
+    let currentUser = null; 
+    let sysConfig = {}; 
+    let refreshInterval = null;
+    let base64ImageString = ""; let imageMimeType = ""; let imageFileName = "";
+    let editImageMimeType = ""; let editImageFileName = "";
+
+    // -- Map Variables --
+    let adminMapObj = null; let adminMapMarkers = []; let currentLogsForMap = [];
+    let configMapObj = null; let configMarker = null; let configCircle = null;
+    let satelliteLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 });
+    let satelliteLayer2 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20 });
+
+    window.onload = async function() {
+      updateClock(); setInterval(updateClock, 1000);
+      try {
+        const data = await callAPI("getInitialData", {});
+        sysConfig = data; 
+        document.getElementById('orgDisplay').innerText = data.orgName || 'ระบบลงเวลาปฏิบัติงาน';
+        document.getElementById('thaiDateText').innerText = data.todayThai;
+      } catch (e) {
+        console.error("Error loading initial data:", e);
+      }
+    };
+
+    function updateClock() {
+      let now = new Date(); let timeString = now.toLocaleTimeString('th-TH', { hour12: false }); let parts = timeString.split(':');
+      if(document.getElementById('clockHourMin')) { document.getElementById('clockHourMin').innerText = parts[0] + ':' + parts[1]; document.getElementById('clockSec').innerText = parts[2]; }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      let R = 6371; let dLat = (lat2 - lat1) * Math.PI / 180; let dLon = (lon2 - lon1) * Math.PI / 180;
+      let a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+      let c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return Math.round(R * c * 1000); 
+    }
+
+    // ================== USER AREA ==================
+    async function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      if (!u || !p) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอกข้อมูล', 'warning');
+      
+      Swal.fire({ title: 'กำลังเข้าสู่ระบบ', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await callAPI("loginUser", { username: u, password: p });
+        Swal.close();
+        if (res.ok && res.user) {
+          currentUser = res.user;
+          setupDashboard();
+          startRealTimeUpdate();
+          Swal.fire({ icon: 'success', title: 'ยินดีต้อนรับ', timer: 1500, showConfirmButton: false });
+        } else {
+          Swal.fire('เข้าสู่ระบบไม่สำเร็จ', res.message, 'error');
+        }
+      } catch (err) { Swal.fire('ผิดพลาด', err.message, 'error'); }
+    }
+
+    function setupDashboard() {
+      document.getElementById('appLogin').style.display = 'none';
+      document.getElementById('appDashboard').style.display = 'block';
+      let safeName = currentUser.name || currentUser.id;
+      let defaultAvatar = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(safeName.split(' ')[0]) + '&background=f43f5e&color=fff';
+      document.getElementById('headerName').innerText = safeName.split(' ')[0];
+      document.getElementById('headerImg').src = currentUser.img || defaultAvatar;
+      document.getElementById('profileImg').src = currentUser.img || defaultAvatar;
+      document.getElementById('profileName').innerText = safeName;
+      document.getElementById('profileDept').innerText = (currentUser.position || '-') + ' • ' + (currentUser.dept || '-');
+      getLocation(); loadUserStatus();
+    }
+
+    function logout() {
+      Swal.fire({ title: 'ยืนยันการออกจากระบบ?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#f43f5e', confirmButtonText: 'ใช่', cancelButtonText: 'ยกเลิก'
+      }).then((res) => { 
+        if(res.isConfirmed) { 
+          clearInterval(refreshInterval); currentUser = null; document.getElementById('loginPass').value = ''; 
+          document.getElementById('appDashboard').style.display = 'none'; document.getElementById('appLogin').style.display = 'flex'; 
+        } 
+      });
+    }
+
+    function getLocation() {
+      let box = document.getElementById('gpsBox'); let statusTxt = document.getElementById('gpsStatusText'); let coordsTxt = document.getElementById('gpsCoords'); let distTxt = document.getElementById('gpsDistance');
+      statusTxt.innerHTML = '<i data-lucide="map-pin" size="16"></i> กำลังค้นหาพิกัด...'; coordsTxt.style.display = 'none'; distTxt.style.display = 'none'; box.classList.remove('ready', 'valid-zone'); lucide.createIcons();
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(pos) { 
+            userCoords = pos.coords; let lat = pos.coords.latitude; let lng = pos.coords.longitude;
+            statusTxt.innerHTML = '<i data-lucide="map-pin" size="16"></i> พิกัดพร้อมใช้งาน'; coordsTxt.innerHTML = 'Lat: ' + lat.toFixed(6) + ' | Lng: ' + lng.toFixed(6); coordsTxt.style.display = 'block'; box.classList.add('ready');
+            if(sysConfig.centerLat && sysConfig.centerLng && sysConfig.radius) {
+               let dist = calculateDistance(lat, lng, parseFloat(sysConfig.centerLat), parseFloat(sysConfig.centerLng));
+               distTxt.style.display = 'inline-block';
+               if(dist <= parseInt(sysConfig.radius)) { distTxt.innerHTML = `<i data-lucide="check-circle" size="14"></i> ห่าง ${dist} เมตร (ในเขต)`; box.classList.add('valid-zone'); } 
+               else { distTxt.innerHTML = `<i data-lucide="alert-triangle" size="14"></i> ห่าง ${dist} เมตร (นอกพื้นที่)`; }
+            }
+            document.getElementById('mapIframe').src = "https://maps.google.com/maps?q=" + lat + "," + lng + "&t=h&z=18&ie=UTF8&iwloc=&output=embed"; document.getElementById('mapContainer').style.display = 'block'; lucide.createIcons();
+          }, function() { statusTxt.innerHTML = '<i data-lucide="map-pin-off" size="16"></i> ไม่สามารถดึงพิกัดได้'; lucide.createIcons(); }, { enableHighAccuracy: true });
+      }
+    }
+
+    async function loadUserStatus() {
+      if(!currentUser) return;
+      try {
+        const res = await callAPI("getUserStatus", { id: currentUser.id, time: new Date().getTime() });
+        const badgeIn = document.getElementById('statusBadgeIn'); const badgeOut = document.getElementById('statusBadgeOut'); const badgeLeave = document.getElementById('statusBadgeLeave');
+        if (res.summary.in !== "--:--") { badgeIn.innerHTML = '<i data-lucide="check" size="16"></i> <span>' + res.summary.in + '</span>'; badgeIn.className = "status-badge in"; }
+        if (res.summary.out !== "--:--") { badgeOut.innerHTML = '<i data-lucide="check" size="16"></i> <span>' + res.summary.out + '</span>'; badgeOut.className = "status-badge out"; }
+        if (res.summary.leave !== "") { badgeLeave.innerHTML = '<i data-lucide="check" size="16"></i> <span>' + res.summary.leave.split(' ')[0] + '</span>'; badgeLeave.className = "status-badge leave"; }
+        let html = '';
+        res.history.forEach(h => {
+          let actionTxt = h.action === 'IN' ? 'ลงเวลาเข้างาน' : (h.action === 'LEAVE' ? 'แจ้งลาหยุด' : 'ลงเวลากลับ');
+          let iconName = h.action === 'IN' ? 'log-in' : (h.action === 'LEAVE' ? 'calendar-off' : 'log-out');
+          html += `<div class="history-item is-${h.action.toLowerCase()}"><div class="hist-icon-box"><i data-lucide="${iconName}" size="18"></i></div><div class="hist-left"><div><div class="hist-title">${actionTxt}</div><div class="hist-sub">${h.date}</div></div></div><div class="hist-right"><div class="hist-time">${h.time} น.</div><div class="hist-status ${h.action.toLowerCase()}">สำเร็จ</div></div></div>`;
+        });
+        document.getElementById('historyContainer').innerHTML = html || '<div style="text-align:center; padding:20px;">ไม่มีรายการในวันนี้</div>';
+        lucide.createIcons();
+      } catch (e) { console.error(e); }
+    }
+
+    function startRealTimeUpdate() { if(refreshInterval) clearInterval(refreshInterval); refreshInterval = setInterval(loadUserStatus, 20000); }
+
+    async function handleSave(action) {
+      if(!userCoords) return Swal.fire('ผิดพลาด', 'กรุณาเปิด GPS และรอสัญญาณ', 'warning');
+      if(sysConfig.centerLat && sysConfig.centerLng && sysConfig.radius) {
+         let dist = calculateDistance(userCoords.latitude, userCoords.longitude, parseFloat(sysConfig.centerLat), parseFloat(sysConfig.centerLng));
+         if(dist > parseInt(sysConfig.radius)) return Swal.fire({ title: 'นอกเขตพื้นที่', text: `ระยะห่าง ${dist} เมตร (อนุญาต ${sysConfig.radius} เมตร)`, icon: 'error' });
+      }
+      Swal.fire({ title: action === 'IN' ? 'ยืนยันลงเวลามา?' : 'ยืนยันลงเวลากลับ?', showCancelButton: true, confirmButtonText: 'ยืนยัน'
+      }).then(async (result) => {
+        if(result.isConfirmed) {
+          Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+          try {
+            const res = await callAPI("saveAttendance", { employeeId: currentUser.id, employeeName: currentUser.name, action: action, lat: userCoords.latitude, lng: userCoords.longitude, note: '' });
+            Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, timer: 1500 }); loadUserStatus();
+          } catch (err) { Swal.fire('ผิดพลาด', err.message, 'error'); }
+        }
+      });
+    }
+
+    function handleLeave() {
+      Swal.fire({ title: 'แจ้งลาหยุด', input: 'select', inputOptions: { 'ลาป่วย': 'ลาป่วย', 'ลากิจ': 'ลากิจ', 'ลาพักร้อน': 'ลาพักร้อน', 'อื่นๆ': 'อื่นๆ' }, inputPlaceholder: 'เลือกประเภทการลา', showCancelButton: true, confirmButtonText: 'ถัดไป'
+      }).then((res1) => {
+        if (res1.isConfirmed) {
+          Swal.fire({ title: 'ระบุเหตุผล', input: 'textarea', showCancelButton: true, confirmButtonText: 'ยืนยัน'
+          }).then(async (res2) => { 
+            if (res2.isConfirmed) { 
+              Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+              try {
+                const r = await callAPI("saveAttendance", { employeeId: currentUser.id, employeeName: currentUser.name, action: 'LEAVE', lat: (userCoords?userCoords.latitude:''), lng: (userCoords?userCoords.longitude:''), note: res1.value + ' (' + (res2.value||'-') + ')' });
+                Swal.fire({ icon: 'success', title: 'สำเร็จ', text: r.message, timer: 1500 }); loadUserStatus();
+              } catch (err) { Swal.fire('ผิดพลาด', err.message, 'error'); }
+            } 
+          });
+        }
+      });
+    }
+
+    // ================== REGISTER & PROFILE ==================
+    function openRegisterModal() { document.getElementById('regModal').style.display = 'flex'; }
+    function closeRegisterModal() { document.getElementById('regModal').style.display = 'none'; document.getElementById('regForm').reset(); document.getElementById('previewImg').style.display = 'none'; document.getElementById('uploadText').style.display = 'block'; }
+    function previewImage(e) { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onload = ev => { document.getElementById('previewImg').src = ev.target.result; document.getElementById('previewImg').style.display = 'block'; document.getElementById('uploadText').style.display = 'none'; }; r.readAsDataURL(f); imageMimeType = f.type; imageFileName = f.name; } }
+    
+    async function submitRegistration(e) {
+      e.preventDefault(); const form = document.getElementById('regForm'); const data = Object.fromEntries(new FormData(form).entries());
+      const f = document.getElementById('imgUpload').files[0]; document.getElementById('registerModalLoader').style.display = 'flex';
+      try {
+        if (f) {
+          const reader = new FileReader();
+          reader.onload = async function(ev) {
+            data.imageBase64 = ev.target.result.split(',')[1]; data.mimeType = imageMimeType; data.fileName = imageFileName;
+            await sendData(data);
+          };
+          reader.readAsDataURL(f);
+        } else { data.imageBase64 = ''; await sendData(data); }
+      } catch (err) { document.getElementById('registerModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error'); }
+    }
+    async function sendData(data) {
+      const res = await callAPI("saveUser", data); document.getElementById('registerModalLoader').style.display = 'none';
+      if(res.ok) { Swal.fire('สำเร็จ', res.message, 'success'); closeRegisterModal(); } else Swal.fire('ผิดพลาด', res.message, 'error');
+    }
+
+    async function openEditProfileModal() {
+      if(!currentUser) return; document.getElementById('editProfileModal').style.display = 'flex'; document.getElementById('editModalLoader').style.display = 'flex';
+      try {
+        const res = await callAPI("getUserProfile", { username: currentUser.id }); document.getElementById('editModalLoader').style.display = 'none';
+        if(res.ok) {
+          document.getElementById('editUsername').value = currentUser.id; document.getElementById('editPassword').value = res.password; document.getElementById('editFullname').value = res.fullname; document.getElementById('editPosition').value = res.position; document.getElementById('editDepartment').value = res.department; document.getElementById('editPhone').value = res.phone;
+          if(res.img) { document.getElementById('editPreviewImg').src = res.img; document.getElementById('editPreviewImg').style.display = 'block'; document.getElementById('editUploadText').style.display = 'none'; document.getElementById('editUploadIcon').style.display = 'none'; }
+        } else { closeEditProfileModal(); Swal.fire('ผิดพลาด', res.message, 'error'); }
+      } catch (err) { closeEditProfileModal(); Swal.fire('ผิดพลาด', err.message, 'error'); }
+    }
+    function closeEditProfileModal() { document.getElementById('editProfileModal').style.display = 'none'; document.getElementById('editProfileForm').reset(); }
+    function previewEditImage(e) { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onload = ev => { document.getElementById('editPreviewImg').src = ev.target.result; document.getElementById('editPreviewImg').style.display = 'block'; document.getElementById('editUploadText').style.display = 'none'; document.getElementById('editUploadIcon').style.display = 'none'; }; r.readAsDataURL(f); editImageMimeType = f.type; editImageFileName = f.name; } }
+    
+    async function submitEditProfile(e) {
+      e.preventDefault(); const form = document.getElementById('editProfileForm'); const data = Object.fromEntries(new FormData(form).entries());
+      const f = document.getElementById('editImgUpload').files[0]; document.getElementById('editModalLoader').style.display = 'flex';
+      try {
+        if (f) {
+          const reader = new FileReader();
+          reader.onload = async function(ev) {
+            data.imageBase64 = ev.target.result.split(',')[1]; data.mimeType = editImageMimeType; data.fileName = editImageFileName; await sendEditData(data);
+          }; reader.readAsDataURL(f);
+        } else { data.imageBase64 = ''; await sendEditData(data); }
+      } catch (err) { document.getElementById('editModalLoader').style.display = 'none'; Swal.fire('ผิดพลาด', err.message, 'error'); }
+    }
+    async function sendEditData(data) {
+      const res = await callAPI("updateUserProfile", data); document.getElementById('editModalLoader').style.display = 'none';
+      if(res.ok) { Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, timer: 1500 }); closeEditProfileModal(); currentUser.name = res.user.name; currentUser.position = res.user.position; currentUser.dept = res.user.dept; if(res.user.img) currentUser.img = res.user.img; setupDashboard(); }
+      else Swal.fire('ผิดพลาด', res.message, 'error');
+    }
+
+    // ================== ADMIN AREA ==================
+    function toggleAdminSidebar() { document.querySelector('.admin-sidebar').classList.toggle('show'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+    function logoutAdmin() { document.getElementById('appAdminDashboard').style.display = 'none'; document.getElementById('appLogin').style.display = 'flex'; }
+    
+    function promptAdminLogin() {
+      Swal.fire({ title: 'ผู้ดูแลระบบ', text: 'กรุณาใส่รหัสผ่าน Admin', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ'
+      }).then(async (result) => {
+        if (result.isConfirmed) {
+          Swal.fire({ title: 'กำลังตรวจสอบ...', didOpen: () => Swal.showLoading() });
+          try {
+            const res = await callAPI("verifyAdmin", { password: result.value });
+            if(res.ok) { Swal.close(); document.getElementById('appLogin').style.display = 'none'; document.getElementById('appAdminDashboard').style.display = 'block'; switchAdminMenu('dashboard'); } 
+            else Swal.fire('ผิดพลาด', res.message, 'error');
+          } catch (err) { Swal.fire('เชื่อมต่อระบบล้มเหลว', err.message, 'error'); }
+        }
+      });
+    }
+
+    function switchAdminMenu(view) {
+      document.querySelectorAll('.admin-menu a').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.admin-main > div').forEach(el => el.style.display = 'none');
+      if (window.innerWidth <= 900) toggleAdminSidebar();
+      if (view === 'dashboard') { document.getElementById('menu-dashboard').classList.add('active'); document.getElementById('adminViewDashboard').style.display = 'block'; loadAdminData(); } 
+      else if (view === 'summary') { document.getElementById('menu-summary').classList.add('active'); document.getElementById('adminViewSummary').style.display = 'block'; loadAdminUserSummary(); } 
+      else if (view === 'map') { document.getElementById('menu-map').classList.add('active'); document.getElementById('adminViewMap').style.display = 'block'; if (!adminMapObj) { adminMapObj = L.map('adminMapViewer', { layers: [satelliteLayer] }).setView([18.7883, 98.9853], 10); } setTimeout(() => { adminMapObj.invalidateSize(); renderMapMarkers(currentLogsForMap); }, 300); } 
+      else if (view === 'users') { document.getElementById('menu-users').classList.add('active'); document.getElementById('adminViewUsers').style.display = 'block'; loadAdminUsers(); } 
+      else if (view === 'logs') { document.getElementById('menu-logs').classList.add('active'); document.getElementById('adminViewLogs').style.display = 'block'; loadSystemLogs(); }
+    }
+
+    async function loadAdminData() {
+      let dashDate = document.getElementById('adminDateSelect'); let mapDate = document.getElementById('adminMapDateSelect'); let dateInput = dashDate.value || new Date().toISOString().split('T')[0]; dashDate.value = dateInput; mapDate.value = dateInput;
+      document.getElementById('adminTableBody').innerHTML = '<tr><td colspan="7">กำลังโหลดข้อมูล...</td></tr>';
+      try {
+        const data = await callAPI("getAdminSummary", { dateStr: dateInput });
+        currentLogsForMap = data.logs;
+        if (adminMapObj && document.getElementById('adminViewMap').style.display === 'block') renderMapMarkers(currentLogsForMap); else renderMapTable(currentLogsForMap.filter(l => l.lat && l.lng));
+        document.getElementById('adminTotalIn').innerText = data.totalIn; document.getElementById('adminTotalLate').innerText = data.totalLate || 0; document.getElementById('adminTotalOut').innerText = data.totalOut; document.getElementById('adminTotalEarly').innerText = data.totalEarly || 0;
+        let html = '';
+        if(data.logs.length === 0) html = '<tr><td colspan="7">ไม่พบข้อมูลการลงเวลาในวันที่เลือก</td></tr>'; 
+        else {
+          data.logs.forEach((log, index) => {
+            let badgeIn = log.timeIn !== "-" ? `<span class="badge-time ${log.isLate?'late':'in'}">${log.timeIn}</span>` : `<span class="badge-time none">--:--</span>`;
+            let badgeOut = log.timeOut !== "-" ? `<span class="badge-time ${log.isEarly?'early':'out'}">${log.timeOut}</span>` : `<span class="badge-time none">--:--</span>`;
+            let badgeLeave = log.leave !== "-" ? `<span class="badge-time leave">${log.leave}</span>` : `<span class="badge-time none">-</span>`;
+            let btn = log.leave !== "-" ? `<button onclick="confirmCancelLeave('${log.uid}', '${dateInput}')" style="background:#ef4444; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ยกเลิกลา</button>` : '-';
+            html += `<tr><td>${index + 1}</td><td>${log.uid}</td><td>${log.name}</td><td>${badgeIn}</td><td>${badgeOut}</td><td>${badgeLeave}</td><td>${btn}</td></tr>`;
+          });
+        }
+        document.getElementById('adminTableBody').innerHTML = html;
+      } catch (err) { console.error(err); }
+    }
+
+    async function loadAdminUserSummary() {
+      let monthInput = document.getElementById('adminMonthSelect').value || new Date().toISOString().slice(0, 7); document.getElementById('adminMonthSelect').value = monthInput;
+      document.getElementById('adminSummaryBody').innerHTML = '<tr><td colspan="8">กำลังโหลดข้อมูล...</td></tr>';
+      try {
+        const data = await callAPI("getAdminUserSummary", { monthStr: monthInput });
+        let html = '';
+        if (data.length === 0) html = '<tr><td colspan="8">ไม่พบข้อมูลในเดือนที่เลือก</td></tr>'; 
+        else {
+          data.forEach((user, index) => {
+            html += `<tr><td>${index + 1}</td><td>${user.uid}</td><td>${user.name}</td><td style="color:#059669; font-weight:700;">${user.countIn}</td><td>${user.countLate}</td><td style="color:#d97706; font-weight:700;">${user.countOut}</td><td>${user.countEarly}</td><td>${user.countLeave}</td></tr>`;
+          });
+        }
+        document.getElementById('adminSummaryBody').innerHTML = html;
+      } catch (err) { console.error(err); }
+    }
+
+    async function loadAdminUsers() {
+      document.getElementById('adminUsersBody').innerHTML = '<tr><td colspan="6">กำลังโหลดข้อมูล...</td></tr>';
+      try {
+        const users = await callAPI("getAdminUsersList"); let html = '';
+        if (users.length === 0) html = '<tr><td colspan="6">ไม่พบข้อมูลสมาชิก</td></tr>';
+        else {
+          users.forEach((u, idx) => {
+            html += `<tr><td>${idx + 1}</td><td>${u.uid}</td><td>${u.name}</td><td>${u.pos}</td><td>${u.dept}</td><td><button onclick="confirmDeleteUser('${u.uid}')" style="background:#ef4444; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ลบ</button></td></tr>`;
+          });
+        }
+        document.getElementById('adminUsersBody').innerHTML = html;
+      } catch (err) { console.error(err); }
+    }
+
+    function confirmDeleteUser(uid) {
+      Swal.fire({ title: 'ลบผู้ใช้?', icon: 'warning', showCancelButton: true, confirmButtonText: 'ลบ' }).then(async (res) => {
+        if(res.isConfirmed) {
+          Swal.fire({ title: 'กำลังลบ...', didOpen: () => Swal.showLoading() });
+          try { const r = await callAPI("deleteUser", { uid: uid }); if(r.ok) { Swal.fire('สำเร็จ', '', 'success'); loadAdminUsers(); } else Swal.fire('ผิดพลาด', r.message, 'error'); } 
+          catch(e) { Swal.fire('ผิดพลาด', e.message, 'error'); }
+        }
+      });
+    }
+
+    function confirmCancelLeave(uid, dateInput) {
+      Swal.fire({ title: 'ยกเลิกลา?', icon: 'warning', showCancelButton: true, confirmButtonText: 'ยืนยัน' }).then(async (res) => {
+        if(res.isConfirmed) {
+          Swal.fire({ title: 'กำลังดำเนินการ...', didOpen: () => Swal.showLoading() });
+          try { const r = await callAPI("cancelLeave", { uid: uid, dateInput: dateInput }); if(r.ok) { Swal.fire('สำเร็จ', '', 'success'); loadAdminData(); } else Swal.fire('ผิดพลาด', r.message, 'error'); } 
+          catch(e) { Swal.fire('ผิดพลาด', e.message, 'error'); }
+        }
+      });
+    }
+
+    async function loadSystemLogs() {
+      document.getElementById('adminLogsBody').innerHTML = '<tr><td colspan="4">กำลังโหลดข้อมูล...</td></tr>';
+      try {
+        const data = await callAPI("getSystemLogs"); let html = '';
+        if (data.length === 0) html = '<tr><td colspan="4">ไม่มีรายการ Logs</td></tr>';
+        else data.forEach(log => { html += `<tr><td>${log.time}</td><td>${log.user}</td><td>${log.action}</td><td style="text-align:left;">${log.details}</td></tr>`; });
+        document.getElementById('adminLogsBody').innerHTML = html;
+      } catch (err) { console.error(err); }
+    }
+
+    // -- Maps Logic --
+    function renderMapMarkers(logs) {
+      if (!adminMapObj) return;
+      adminMapMarkers.forEach(m => adminMapObj.removeLayer(m)); adminMapMarkers = []; let bounds = [];
+      let validLogs = logs.filter(l => l.lat && l.lng);
+      validLogs.forEach(log => {
+        let shortName = log.name.split(' ')[0]; let avatarUrl = log.img || "https://ui-avatars.com/api/?name=" + shortName + "&background=f43f5e&color=fff"; 
+        let customIcon = L.divIcon({ className: 'custom-map-icon', html: `<div style="width:36px;height:36px;border-radius:50%;border:2px solid #f43f5e;overflow:hidden;background:#fff;"><img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;"></div>`, iconSize: [36, 36] });
+        let marker = L.marker([log.lat, log.lng], {icon: customIcon}).addTo(adminMapObj).bindPopup(`<b>${log.name}</b><br>ลงเวลา: ${log.timeIn}`);
+        adminMapMarkers.push(marker); bounds.push([log.lat, log.lng]);
+      });
+      if(sysConfig.centerLat && sysConfig.centerLng && sysConfig.radius) {
+         let centerCircle = L.circle([sysConfig.centerLat, sysConfig.centerLng], { color: '#f43f5e', fillColor: '#f43f5e', fillOpacity: 0.1, radius: sysConfig.radius }).addTo(adminMapObj); adminMapMarkers.push(centerCircle); 
+      }
+      if (bounds.length > 0) adminMapObj.fitBounds(bounds, { padding: [50, 50], maxZoom: 18 });
+      renderMapTable(validLogs);
+    }
+
+    function renderMapTable(validLogs) {
+      let html = '';
+      if(validLogs.length === 0) html = '<tr><td colspan="5">ไม่มีข้อมูลพิกัดในวันนี้</td></tr>';
+      else {
+        validLogs.forEach((log) => {
+          let shortName = log.name.split(' ')[0]; let avatarUrl = log.img || "https://ui-avatars.com/api/?name=" + shortName + "&background=f43f5e&color=fff";
+          html += `<tr><td><img src="${avatarUrl}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;"></td><td>${log.name}</td><td>${log.timeIn}</td><td>${log.lat.toFixed(4)}, ${log.lng.toFixed(4)}</td><td><button onclick="if(adminMapObj){adminMapObj.flyTo([${log.lat}, ${log.lng}], 19);}" style="background:#3b82f6; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">ดู</button></td></tr>`;
+        });
+      }
+      document.getElementById('adminMapTableBody').innerHTML = html;
+    }
+
+    // -- Admin Config Modal --
+    function openAdminConfigModal() {
+      document.getElementById('inputLateTime').value = sysConfig.lateTime || "08:30";
+      document.getElementById('inputEarlyTime').value = sysConfig.earlyTime || "16:30";
+      document.getElementById('inputLat').value = sysConfig.centerLat || "18.7883";
+      document.getElementById('inputLng').value = sysConfig.centerLng || "98.9853";
+      document.getElementById('inputRadius').value = sysConfig.radius || "100";
+      document.getElementById('adminConfigModal').style.display = 'flex';
+      setTimeout(() => {
+        if (!configMapObj) {
+          configMapObj = L.map('configMapViewer', { layers: [satelliteLayer2] }).setView([sysConfig.centerLat||18.7883, sysConfig.centerLng||98.9853], 16);
+          configMarker = L.marker([sysConfig.centerLat||18.7883, sysConfig.centerLng||98.9853], {draggable: true}).addTo(configMapObj);
+          configCircle = L.circle([sysConfig.centerLat||18.7883, sysConfig.centerLng||98.9853], { color: '#ef4444', fillOpacity: 0.2, radius: sysConfig.radius||100 }).addTo(configMapObj);
+          configMarker.on('dragend', function (e) { let pos = e.target.getLatLng(); document.getElementById('inputLat').value = pos.lat.toFixed(6); document.getElementById('inputLng').value = pos.lng.toFixed(6); configCircle.setLatLng(pos); });
+        } else { configMapObj.invalidateSize(); }
+      }, 300);
+    }
+    function closeAdminConfigModal() { document.getElementById('adminConfigModal').style.display = 'none'; }
+    function updateConfigMapMarker() { let lat = parseFloat(document.getElementById('inputLat').value); let lng = parseFloat(document.getElementById('inputLng').value); if(configMarker) { configMarker.setLatLng([lat, lng]); configCircle.setLatLng([lat, lng]); configMapObj.setView([lat, lng], 16); } }
+    function updateConfigRadius() { let rad = parseInt(document.getElementById('inputRadius').value); if(configCircle && rad>0) configCircle.setRadius(rad); }
+    
+    async function saveSystemConfigFromModal() {
+      let payload = { lateTime: document.getElementById('inputLateTime').value, earlyTime: document.getElementById('inputEarlyTime').value, centerLat: document.getElementById('inputLat').value, centerLng: document.getElementById('inputLng').value, radius: document.getElementById('inputRadius').value };
+      Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+      try {
+        const res = await callAPI("saveSystemConfig", payload);
+        Swal.fire({ icon: 'success', title: 'สำเร็จ', text: res.message, timer:1500 });
+        closeAdminConfigModal(); loadAdminData();
+      } catch(err) { Swal.fire('ผิดพลาด', err.message, 'error'); }
+    }
+  </script>
+</body>
+</html>
